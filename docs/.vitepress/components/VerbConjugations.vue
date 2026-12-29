@@ -1,97 +1,93 @@
 <template>
   <div class="table-scroll">
-    <div class="table-toolbar">
-      <button type="button" class="toolbar-btn" @click="expandAll">全部展开</button>
-      <button type="button" class="toolbar-btn" @click="collapseAll">全部收起</button>
-    </div>
+    <div class="table-container">
+      <div class="table-toolbar">
+        <button type="button" class="toolbar-btn" @click="expandAll">全部展开</button>
+        <button type="button" class="toolbar-btn" @click="collapseAll">全部收起</button>
+      </div>
 
-    <div class="table-frame">
-      <table class="poster-table">
-        <colgroup>
-          <col style="width: 14%" />
-          <col style="width: 40%" />
-          <col style="width: 23%" />
-          <col style="width: 23%" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th class="th-form">
-              <div class="th-main">活用形</div>
-              <div class="th-sub">变形名称</div>
-            </th>
-            <th class="th-g1">
-              <div class="th-main">動詞Ⅰ・五段動詞</div>
-              <div class="th-sub">词尾在「う段」</div>
-            </th>
-            <th class="th-g2">
-              <div class="th-main">動詞Ⅱ・一段動詞</div>
-              <div class="th-sub">イ段+る ／ エ段+る</div>
-            </th>
-            <th class="th-g3">
-              <div class="th-main">動詞Ⅲ・不规则动词</div>
-              <div class="th-sub">
-                サ変：する ／ カ変：<ruby>来<rt>く</rt></ruby
-                >る
-              </div>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(row, idx) in rows" :key="row.form" :class="{ alt: idx % 2 === 1, collapsed: isCollapsed(row.form) }">
-            <!-- 左侧活用形（点击折叠/展开） -->
-            <td class="td-form" role="button" tabindex="0" :aria-expanded="!isCollapsed(row.form)" @click="toggleRow(row.form)" @keydown.enter.prevent="toggleRow(row.form)" @keydown.space.prevent="toggleRow(row.form)">
-              <div class="form-main">
-                <span class="toggle-icon">{{ isCollapsed(row.form) ? "▸" : "▾" }}</span>
-                {{ row.form }}
-              </div>
-              <div class="form-sub">({{ row.note }})</div>
-            </td>
+      <div class="table-frame">
+        <table class="poster-table">
+          <thead>
+            <tr>
+              <th class="th-form">
+                <div class="th-main">活用形</div>
+                <div class="th-sub">变形名称</div>
+              </th>
+              <th class="th-g1">
+                <div class="th-main">動詞Ⅰ・五段動詞</div>
+                <div class="th-sub">词尾在「う段」</div>
+              </th>
+              <th class="th-g2">
+                <div class="th-main">動詞Ⅱ・一段動詞</div>
+                <div class="th-sub">イ段+る ／ エ段+る</div>
+              </th>
+              <th class="th-g3">
+                <div class="th-main">動詞Ⅲ・不规则动词</div>
+                <div class="th-sub">
+                  サ変：する ／ カ変：<ruby>来<rt>く</rt></ruby
+                  >る
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, idx) in rows" :key="row.form" :class="{ alt: idx % 2 === 1, collapsed: isCollapsed(row.form) }">
+              <!-- 左侧活用形（点击折叠/展开） -->
+              <td class="td-form" role="button" tabindex="0" :aria-expanded="!isCollapsed(row.form)" @click="toggleRow(row.form)" @keydown.enter.prevent="toggleRow(row.form)" @keydown.space.prevent="toggleRow(row.form)">
+                <div class="form-main">
+                  <span class="toggle-icon">{{ isCollapsed(row.form) ? "▸" : "▾" }}</span>
+                  {{ row.form }}
+                </div>
+                <div class="form-sub">({{ row.note }})</div>
+              </td>
 
-            <!-- 动1：五段 -->
-            <td class="td-g1">
-              <div v-if="row.g1.title" class="cell-title" v-html="row.g1.title"></div>
-              <template v-if="!isCollapsed(row.form)">
-                <div v-for="(line, i) in row.g1.lines" :key="i" class="rule-row">
-                  <span class="tag-slot">
+              <!-- 动1：五段 -->
+              <td class="td-g1">
+                <div v-if="row.g1.title" class="cell-title" v-html="row.g1.title"></div>
+                <template v-if="!isCollapsed(row.form)">
+                  <div v-for="(line, i) in row.g1.lines" :key="i" class="rule-row">
+                    <span class="tag-slot">
+                      <span v-if="line.sp" class="tag">特</span>
+                    </span>
+                    <span class="rule-text" v-html="line.rule"></span>
+                    <span v-if="line.ex" class="ex-wrap">
+                      <span class="ex-tag">例</span>
+                      <span class="ex" v-html="line.ex"></span>
+                    </span>
+                  </div>
+                </template>
+              </td>
+
+              <!-- 动2：一段 -->
+              <td class="td-g2">
+                <div v-if="row.g2.title" class="cell-title" v-html="row.g2.title"></div>
+                <template v-if="!isCollapsed(row.form)">
+                  <div v-for="(line, i) in row.g2.lines" :key="i" class="simple-row">
                     <span v-if="line.sp" class="tag">特</span>
-                  </span>
-                  <span class="rule-text" v-html="line.rule"></span>
-                  <span v-if="line.ex" class="ex-wrap">
-                    <span class="ex-tag">例</span>
-                    <span class="ex" v-html="line.ex"></span>
-                  </span>
-                </div>
-              </template>
-            </td>
+                    <span v-if="line.rule" class="rule-text" v-html="line.rule"></span>
+                    <span v-if="line.ex" class="ex-wrap no-gap">
+                      <span class="ex-tag">例</span>
+                      <span class="ex" v-html="line.ex"></span>
+                    </span>
+                  </div>
+                </template>
+              </td>
 
-            <!-- 动2：一段 -->
-            <td class="td-g2">
-              <div v-if="row.g2.title" class="cell-title" v-html="row.g2.title"></div>
-              <template v-if="!isCollapsed(row.form)">
-                <div v-for="(line, i) in row.g2.lines" :key="i" class="simple-row">
-                  <span v-if="line.sp" class="tag">特</span>
-                  <span v-if="line.rule" class="rule-text" v-html="line.rule"></span>
-                  <span v-if="line.ex" class="ex-wrap no-gap">
-                    <span class="ex-tag">例</span>
-                    <span class="ex" v-html="line.ex"></span>
-                  </span>
-                </div>
-              </template>
-            </td>
-
-            <!-- 动3：不规则 -->
-            <td class="td-g3">
-              <template v-if="!isCollapsed(row.form)">
-                <div v-for="(line, i) in row.g3.lines" :key="i" class="simple-row">
-                  <span v-if="line.sp" class="tag">特</span>
-                  <span v-html="line.rule"></span>
-                </div>
-              </template>
-              <div v-else class="collapsed-hint">点击左侧展开</div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              <!-- 动3：不规则 -->
+              <td class="td-g3">
+                <template v-if="!isCollapsed(row.form)">
+                  <div v-for="(line, i) in row.g3.lines" :key="i" class="simple-row">
+                    <span v-if="line.sp" class="tag">特</span>
+                    <span v-html="line.rule"></span>
+                  </div>
+                </template>
+                <div v-else class="collapsed-hint">点击左侧展开</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </template>
@@ -450,11 +446,38 @@ function collapseAll() {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+$border-outer: #595757;
+$border-inner: #8b8884;
+$dash-light: rgba(139, 136, 132, 0.55);
+$dash-dark: rgba(107, 114, 128, 0.55);
+
+@mixin badge($bg, $mr: 3px) {
+  display: inline-block;
+  padding: 0 3px;
+  margin-right: $mr;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff;
+  background-color: $bg;
+  border-radius: 2.5px;
+  vertical-align: super;
+  position: relative;
+  top: -0.15em;
+}
+
 .table-scroll {
   width: 100%;
   overflow-x: auto;
   margin: 16px 0;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.table-container {
+  display: inline-block;
+  width: fit-content;
 }
 
 .table-toolbar {
@@ -462,362 +485,353 @@ function collapseAll() {
   justify-content: flex-end;
   gap: 8px;
   margin-bottom: 8px;
+
+  .toolbar-btn {
+    padding: 3px 10px;
+    font-size: 12px;
+    color: #374151;
+    background-color: #f3f0e4;
+    border: 1px solid $border-inner;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.15s;
+
+    &:hover {
+      background-color: #e7e2d1;
+    }
+  }
 }
 
-.toolbar-btn {
-  padding: 3px 10px;
-  font-size: 12px;
-  color: #374151;
-  background-color: #f3f0e4;
-  border: 1px solid #8b8884;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-
-.toolbar-btn:hover {
-  background-color: #e7e2d1;
-}
-
-.dark .toolbar-btn {
-  color: #e5e7eb;
-  background-color: #25282e;
-  border-color: #4b5563;
-}
-
-.dark .toolbar-btn:hover {
-  background-color: #32363e;
-}
-
-/* 外层圆角边框容器 */
 .table-frame {
-  border: 1.5px solid #595757;
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  border: none;
   border-radius: 8px;
   overflow: hidden;
-  min-width: 780px;
-}
-
-.dark .table-frame {
-  border-color: #6b7280;
+  box-shadow: 0 0 0 1.5px $border-outer;
 }
 
 .poster-table {
-  width: 100%;
-  border-collapse: collapse;
+  width: auto;
+  border-collapse: separate;
+  border-spacing: 0;
   margin: 0;
   display: table;
   font-size: 13.5px;
   line-height: 1.75;
   color: #1f2937;
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "PingFang SC", sans-serif;
+
+  th,
+  td {
+    border: none;
+    border-right: 1px solid $border-inner;
+    border-bottom: 1px solid $border-inner;
+    padding: 9px 11px;
+    vertical-align: middle;
+  }
+
+  th:last-child,
+  td:last-child {
+    border-right: none;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  thead tr:first-child th:first-child {
+    border-top-left-radius: 8px;
+  }
+  thead tr:first-child th:last-child {
+    border-top-right-radius: 8px;
+  }
+  tbody tr:last-child td:first-child {
+    border-bottom-left-radius: 8px;
+  }
+  tbody tr:last-child td:last-child {
+    border-bottom-right-radius: 8px;
+  }
+
+  /* 顶部四色表头 */
+  .th-form {
+    background-color: #f3f0e4;
+    color: #1f2937;
+    text-align: center;
+  }
+  .th-g1 {
+    background-color: #1e5f7c;
+    color: #fff;
+    text-align: center;
+  }
+  .th-g2 {
+    background-color: #2f7d5b;
+    color: #fff;
+    text-align: center;
+  }
+  .th-g3 {
+    background-color: #6b3b64;
+    color: #fff;
+    text-align: center;
+  }
+
+  .th-main {
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .th-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+
+  /* 左侧活用形列 */
+  .td-form {
+    background-color: #f7f4ea;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s;
+
+    &:hover {
+      background-color: #ede8d6;
+    }
+
+    .toggle-icon {
+      display: inline-block;
+      width: 12px;
+      font-size: 12px;
+      color: #6b7280;
+      margin-right: 2px;
+    }
+
+    .form-main {
+      font-size: 15px;
+      font-weight: 800;
+      color: #111827;
+    }
+    .form-sub {
+      font-size: 11.5px;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+  }
+
+  /* 三列内容底色 */
+  .td-g1 {
+    background-color: #f0f7fa;
+    vertical-align: top;
+  }
+  .td-g2 {
+    background-color: #eff7f3;
+    vertical-align: top;
+  }
+  .td-g3 {
+    background-color: #f7f1f6;
+    vertical-align: middle;
+  }
+
+  tr.alt {
+    .td-g1 {
+      background-color: #e6f1f6;
+    }
+    .td-g2 {
+      background-color: #e5f1eb;
+    }
+    .td-g3 {
+      background-color: #f0e7ee;
+    }
+  }
+
+  /* 单元格内部排版 */
+  .cell-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #111827;
+    padding-bottom: 6px;
+  }
+
+  tr:not(.collapsed) .cell-title {
+    border-bottom: 1px dashed $dash-light;
+  }
+
+  tr.collapsed .cell-title {
+    padding-bottom: 0;
+  }
+
+  .collapsed-hint {
+    font-size: 12px;
+    color: #6b7280;
+    text-align: center;
+  }
+
+  .rule-row,
+  .simple-row {
+    font-size: 12.5px;
+    color: #1f2937;
+    padding: 5px 0;
+    white-space: nowrap;
+  }
+
+  .rule-row {
+    display: grid;
+    grid-template-columns: 22px 112px 1fr;
+    align-items: baseline;
+
+    & + .rule-row {
+      border-top: 1px dashed $dash-light;
+    }
+  }
+
+  .simple-row {
+    display: flex;
+    align-items: baseline;
+
+    & + .simple-row {
+      border-top: 1px dashed $dash-light;
+    }
+  }
+
+  .tag-slot {
+    display: inline-flex;
+    align-items: flex-start;
+  }
+  .rule-text {
+    white-space: nowrap;
+  }
+
+  .ex-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    margin-left: 14px;
+    white-space: nowrap;
+
+    &.no-gap {
+      margin-left: 0;
+    }
+  }
+
+  .ex {
+    color: #374151;
+  }
+  .tag {
+    @include badge(#ea580c, 4px);
+  }
+  .ex-tag {
+    @include badge(#16a34a, 6px);
+  }
+
+  :deep(.hl) {
+    color: #0369a1;
+    font-weight: 800;
+  }
+  .td-g2 :deep(.hl) {
+    color: #047857;
+  }
+
+  :deep(ruby) {
+    ruby-position: over;
+  }
+  :deep(rt) {
+    font-size: 0.65em;
+    line-height: 1;
+    font-weight: 500;
+    color: inherit;
+    opacity: 0.85;
+  }
 }
 
-.dark .poster-table {
-  color: #e5e7eb;
-}
+/* 暗黑模式集中管理 */
+.dark {
+  .toolbar-btn {
+    color: #e5e7eb;
+    background-color: #25282e;
+    border-color: #4b5563;
 
-.poster-table th,
-.poster-table td {
-  border: 1px solid #8b8884;
-  padding: 9px 11px;
-  vertical-align: middle;
-}
+    &:hover {
+      background-color: #32363e;
+    }
+  }
 
-.dark .poster-table th,
-.dark .poster-table td {
-  border-color: #4b5563;
-}
+  .table-frame {
+    box-shadow: 0 0 0 1.5px #6b7280;
+  }
 
-/* 去掉最外圈重复边框，交给 .table-frame 圆角框负责 */
-.poster-table tr:first-child th {
-  border-top: none;
-}
+  .poster-table {
+    color: #e5e7eb;
 
-.poster-table tr:last-child td {
-  border-bottom: none;
-}
+    th,
+    td {
+      border-color: #4b5563;
+    }
 
-.poster-table th:first-child,
-.poster-table td:first-child {
-  border-left: none;
-}
+    .td-form {
+      background-color: #25282e;
+      &:hover {
+        background-color: #2f333b;
+      }
+      .toggle-icon,
+      .form-sub {
+        color: #9ca3af;
+      }
+      .form-main {
+        color: #f3f4f6;
+      }
+    }
 
-.poster-table th:last-child,
-.poster-table td:last-child {
-  border-right: none;
-}
+    .td-g1 {
+      background-color: #19262e;
+    }
+    .td-g2 {
+      background-color: #192923;
+    }
+    .td-g3 {
+      background-color: #291e28;
+    }
 
-/* 顶部四色表头 */
-.th-form {
-  background-color: #f3f0e4;
-  color: #1f2937;
-  text-align: center;
-}
+    tr.alt {
+      .td-g1 {
+        background-color: #1e2e38;
+      }
+      .td-g2 {
+        background-color: #1e3129;
+      }
+      .td-g3 {
+        background-color: #322431;
+      }
+    }
 
-.th-g1 {
-  background-color: #1e5f7c;
-  color: #ffffff;
-  text-align: center;
-}
+    .cell-title {
+      color: #f3f4f6;
+    }
+    .collapsed-hint {
+      color: #9ca3af;
+    }
+    .rule-row,
+    .simple-row {
+      color: #d1d5db;
+    }
+    .ex {
+      color: #cbd5e1;
+    }
 
-.th-g2 {
-  background-color: #2f7d5b;
-  color: #ffffff;
-  text-align: center;
-}
+    tr:not(.collapsed) .cell-title {
+      border-bottom-color: $dash-dark;
+    }
+    .rule-row + .rule-row,
+    .simple-row + .simple-row {
+      border-top-color: $dash-dark;
+    }
 
-.th-g3 {
-  background-color: #6b3b64;
-  color: #ffffff;
-  text-align: center;
-}
-
-.th-main {
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.th-sub {
-  font-size: 11.5px;
-  font-weight: 500;
-  opacity: 0.9;
-  margin-top: 2px;
-}
-
-/* 左侧活用形列（可点击折叠） */
-.td-form {
-  background-color: #f7f4ea;
-  text-align: center;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 0.15s;
-}
-
-.td-form:hover {
-  background-color: #ede8d6;
-}
-
-.dark .td-form {
-  background-color: #25282e;
-}
-
-.dark .td-form:hover {
-  background-color: #2f333b;
-}
-
-.toggle-icon {
-  display: inline-block;
-  width: 12px;
-  font-size: 12px;
-  color: #6b7280;
-  margin-right: 2px;
-}
-
-.dark .toggle-icon {
-  color: #9ca3af;
-}
-
-.form-main {
-  font-size: 15px;
-  font-weight: 800;
-  color: #111827;
-}
-
-.dark .form-main {
-  color: #f3f4f6;
-}
-
-.form-sub {
-  font-size: 11.5px;
-  color: #4b5563;
-  margin-top: 2px;
-}
-
-.dark .form-sub {
-  color: #9ca3af;
-}
-
-.collapsed-hint {
-  font-size: 12px;
-  color: #6b7280;
-  text-align: center;
-}
-
-.dark .collapsed-hint {
-  color: #9ca3af;
-}
-
-tr.collapsed .cell-title {
-  margin-bottom: 0;
-}
-
-/* 三列内容底色 */
-.td-g1 {
-  background-color: #f0f7fa;
-  vertical-align: top;
-}
-.td-g2 {
-  background-color: #eff7f3;
-  vertical-align: top;
-}
-.td-g3 {
-  background-color: #f7f1f6;
-  vertical-align: middle;
-}
-
-tr.alt .td-g1 {
-  background-color: #e6f1f6;
-}
-tr.alt .td-g2 {
-  background-color: #e5f1eb;
-}
-tr.alt .td-g3 {
-  background-color: #f0e7ee;
-}
-
-.dark .td-g1 {
-  background-color: #19262e;
-}
-.dark .td-g2 {
-  background-color: #192923;
-}
-.dark .td-g3 {
-  background-color: #291e28;
-}
-
-.dark tr.alt .td-g1 {
-  background-color: #1e2e38;
-}
-.dark tr.alt .td-g2 {
-  background-color: #1e3129;
-}
-.dark tr.alt .td-g3 {
-  background-color: #322431;
-}
-
-/* 单元格内部排版 */
-.cell-title {
-  font-size: 13.5px;
-  font-weight: 800;
-  color: #111827;
-  margin-bottom: 6px;
-}
-
-.dark .cell-title {
-  color: #f3f4f6;
-}
-
-/* 动1规则行：三列网格保证所有「例」标签垂直对齐 */
-.rule-row {
-  display: grid;
-  grid-template-columns: 22px 112px 1fr;
-  align-items: baseline;
-  font-size: 12.5px;
-  color: #1f2937;
-  margin: 4px 0;
-  white-space: nowrap;
-}
-
-.tag-slot {
-  display: inline-flex;
-  align-items: center;
-}
-
-.rule-text {
-  white-space: nowrap;
-}
-
-.ex-wrap {
-  display: inline-flex;
-  align-items: baseline;
-  margin-left: 14px;
-  white-space: nowrap;
-}
-
-.ex-wrap.no-gap {
-  margin-left: 0;
-}
-
-.simple-row {
-  display: flex;
-  align-items: baseline;
-  font-size: 12.5px;
-  color: #1f2937;
-  margin: 4px 0;
-  white-space: nowrap;
-}
-
-.dark .rule-row,
-.dark .simple-row {
-  color: #d1d5db;
-}
-
-/* 高亮段位文字 */
-.poster-table :deep(.hl) {
-  color: #0369a1;
-  font-weight: 800;
-}
-
-.td-g2 :deep(.hl) {
-  color: #047857;
-}
-
-.dark .poster-table :deep(.hl) {
-  color: #38bdf8;
-}
-
-.dark .td-g2 :deep(.hl) {
-  color: #34d399;
-}
-
-/* 例词文字 */
-.ex {
-  color: #374151;
-}
-
-.dark .ex {
-  color: #cbd5e1;
-}
-
-/* 橙底白字「特」小标签（小于正文） */
-.tag {
-  display: inline-block;
-  padding: 1px 4px;
-  margin-right: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: #ffffff;
-  background-color: #ea580c;
-  border-radius: 3px;
-  vertical-align: 1px;
-}
-
-/* 绿底白字「例」小标签（小于正文） */
-.ex-tag {
-  display: inline-block;
-  padding: 1px 4px;
-  margin-right: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: #ffffff;
-  background-color: #16a34a;
-  border-radius: 3px;
-  vertical-align: 1px;
-}
-
-/* ruby 注音样式 */
-.poster-table :deep(ruby) {
-  ruby-position: over;
-}
-
-.poster-table :deep(rt) {
-  font-size: 0.65em;
-  line-height: 1;
-  font-weight: 500;
-  color: inherit;
-  opacity: 0.85;
+    :deep(.hl) {
+      color: #38bdf8;
+    }
+    .td-g2 :deep(.hl) {
+      color: #34d399;
+    }
+  }
 }
 </style>
