@@ -1,215 +1,823 @@
 <template>
-  <clean-table columns="8fr 16fr 5fr 17fr 10fr 5fr 17fr 9fr 5fr 15fr">
-    <div style="background-color: #ddd" />
-    <div class="bold c3">
-      <div>动1</div>
-      <div>（五段动词）</div>
+  <div class="table-scroll">
+    <div class="table-toolbar">
+      <button type="button" class="toolbar-btn" @click="expandAll">全部展开</button>
+      <button type="button" class="toolbar-btn" @click="collapseAll">全部收起</button>
     </div>
 
-    <div class="bold c3" style="display: block; text-align: center">
-      <div>动2（一段动词）</div>
-      <div>イ段+る， エ段+る</div>
-    </div>
-    <div class="bold c3" style="display: block; text-align: center">
-      <div>动3</div>
-      <div>(サ变：する，カ变：来る)</div>
-    </div>
+    <div class="table-frame">
+      <table class="poster-table">
+        <colgroup>
+          <col style="width: 14%" />
+          <col style="width: 40%" />
+          <col style="width: 23%" />
+          <col style="width: 23%" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="th-form">
+              <div class="th-main">活用形</div>
+              <div class="th-sub">变形名称</div>
+            </th>
+            <th class="th-g1">
+              <div class="th-main">動詞Ⅰ・五段動詞</div>
+              <div class="th-sub">词尾在「う段」</div>
+            </th>
+            <th class="th-g2">
+              <div class="th-main">動詞Ⅱ・一段動詞</div>
+              <div class="th-sub">イ段+る ／ エ段+る</div>
+            </th>
+            <th class="th-g3">
+              <div class="th-main">動詞Ⅲ・不规则动词</div>
+              <div class="th-sub">
+                サ変：する ／ カ変：<ruby>来<rt>く</rt></ruby
+                >る
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, idx) in rows" :key="row.form" :class="{ alt: idx % 2 === 1, collapsed: isCollapsed(row.form) }">
+            <!-- 左侧活用形（点击折叠/展开） -->
+            <td class="td-form" role="button" tabindex="0" :aria-expanded="!isCollapsed(row.form)" @click="toggleRow(row.form)" @keydown.enter.prevent="toggleRow(row.form)" @keydown.space.prevent="toggleRow(row.form)">
+              <div class="form-main">
+                <span class="toggle-icon">{{ isCollapsed(row.form) ? "▸" : "▾" }}</span>
+                {{ row.form }}
+              </div>
+              <div class="form-sub">({{ row.note }})</div>
+            </td>
 
-    <template v-for="conj in conjugationsExt" :key="conj.form">
-      <div class="h-line" />
-      <div :class="['bold', 'r' + conj.rules.length / 3]">{{ conj.form }}</div>
-      <template v-for="(rule, idx) in conj.rules" :key="conj.form + idx">
-        <template v-if="rule == null">
-          <div class="c3"></div>
-        </template>
-        <template v-else>
-          <div class="center" v-html="rule.ending"></div>
-          <div class="center">→</div>
-          <div class="center" v-html="rule.result"></div>
-        </template>
-      </template>
-    </template>
-  </clean-table>
+            <!-- 动1：五段 -->
+            <td class="td-g1">
+              <div v-if="row.g1.title" class="cell-title" v-html="row.g1.title"></div>
+              <template v-if="!isCollapsed(row.form)">
+                <div v-for="(line, i) in row.g1.lines" :key="i" class="rule-row">
+                  <span class="tag-slot">
+                    <span v-if="line.sp" class="tag">特</span>
+                  </span>
+                  <span class="rule-text" v-html="line.rule"></span>
+                  <span v-if="line.ex" class="ex-wrap">
+                    <span class="ex-tag">例</span>
+                    <span class="ex" v-html="line.ex"></span>
+                  </span>
+                </div>
+              </template>
+            </td>
+
+            <!-- 动2：一段 -->
+            <td class="td-g2">
+              <div v-if="row.g2.title" class="cell-title" v-html="row.g2.title"></div>
+              <template v-if="!isCollapsed(row.form)">
+                <div v-for="(line, i) in row.g2.lines" :key="i" class="simple-row">
+                  <span v-if="line.sp" class="tag">特</span>
+                  <span v-if="line.rule" class="rule-text" v-html="line.rule"></span>
+                  <span v-if="line.ex" class="ex-wrap no-gap">
+                    <span class="ex-tag">例</span>
+                    <span class="ex" v-html="line.ex"></span>
+                  </span>
+                </div>
+              </template>
+            </td>
+
+            <!-- 动3：不规则 -->
+            <td class="td-g3">
+              <template v-if="!isCollapsed(row.form)">
+                <div v-for="(line, i) in row.g3.lines" :key="i" class="simple-row">
+                  <span v-if="line.sp" class="tag">特</span>
+                  <span v-html="line.rule"></span>
+                </div>
+              </template>
+              <div v-else class="collapsed-hint">点击左侧展开</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </template>
 
-<script lang="ts" setup>
-// import CleanTable from './CleanTable.vue'
-import { computed } from "vue"
+<script setup lang="ts">
+import { ref } from "vue"
 
-type Rule = {
-  ending: string
-  result: string
+type LineItem = {
+  sp?: boolean
+  rule?: string
+  ex?: string
 }
 
-type RuleMap = { [ending: string]: string }
+const rows: {
+  form: string
+  note: string
+  g1: { title?: string; lines: LineItem[] }
+  g2: { title?: string; lines: LineItem[] }
+  g3: { lines: LineItem[] }
+}[] = [
+  {
+    form: "ます形",
+    note: "敬体 / 礼貌体",
+    g1: {
+      title: "词尾变 <span class='hl'>い段</span> + ます",
+      lines: [
+        { rule: "う ⟶ います", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>います" },
+        { rule: "く ⟶ きます", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>きます" },
+        { rule: "ぐ ⟶ ぎます", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>ぎます" },
+        { rule: "す ⟶ します", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>します" },
+        { rule: "つ ⟶ ちます", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>ちます" },
+        { rule: "ぬ ⟶ にます", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>にます" },
+        { rule: "ぶ ⟶ びます", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>びます" },
+        { rule: "む ⟶ みます", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>みます" },
+        { rule: "る ⟶ ります", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>ります" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>ます</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べます" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ します" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>き</rt></ruby>ます" }],
+    },
+  },
+  {
+    form: "て形",
+    note: "接续 / 中顿",
+    g1: {
+      title: "音变（促音/拨音/い音便）",
+      lines: [
+        { rule: "う ⟶ って", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>って" },
+        { rule: "つ ⟶ って", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>って" },
+        { rule: "る ⟶ って", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>って" },
+        { rule: "ぬ ⟶ んで", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>んで" },
+        { rule: "ぶ ⟶ んで", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>んで" },
+        { rule: "む ⟶ んで", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>んで" },
+        { rule: "く ⟶ いて", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>いて" },
+        { rule: "ぐ ⟶ いで", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>いで" },
+        { rule: "す ⟶ して", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>して" },
+        { sp: true, rule: "<ruby>行<rt>い</rt></ruby>く ⟶ <ruby>行<rt>い</rt></ruby>って" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>て</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べて" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ して" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>き</rt></ruby>て" }],
+    },
+  },
+  {
+    form: "た形",
+    note: "过去时 / 简体过去",
+    g1: {
+      title: "与「て形」音变相同",
+      lines: [
+        { rule: "う ⟶ った", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>った" },
+        { rule: "つ ⟶ った", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>った" },
+        { rule: "る ⟶ った", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>った" },
+        { rule: "ぬ ⟶ んだ", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>んだ" },
+        { rule: "ぶ ⟶ んだ", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>んだ" },
+        { rule: "む ⟶ んだ", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>んだ" },
+        { rule: "く ⟶ いた", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>いた" },
+        { rule: "ぐ ⟶ いだ", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>いだ" },
+        { rule: "す ⟶ した", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>した" },
+        { sp: true, rule: "<ruby>行<rt>い</rt></ruby>く ⟶ <ruby>行<rt>い</rt></ruby>った" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>た</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べた" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ した" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>き</rt></ruby>た" }],
+    },
+  },
+  {
+    form: "ない形",
+    note: "否定 / 简体否定",
+    g1: {
+      title: "词尾变 <span class='hl'>あ段</span> + ない",
+      lines: [
+        { sp: true, rule: "う ⟶ わない", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>わない" },
+        { rule: "く ⟶ かない", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>かない" },
+        { rule: "ぐ ⟶ がない", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>がない" },
+        { rule: "す ⟶ さない", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>さない" },
+        { rule: "つ ⟶ たない", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>たない" },
+        { rule: "ぬ ⟶ なない", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>なない" },
+        { rule: "ぶ ⟶ ばない", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>ばない" },
+        { rule: "む ⟶ まない", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>まない" },
+        { rule: "る ⟶ らない", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>らない" },
+        { sp: true, rule: "ある ⟶ ない" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>ない</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べない" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ しない" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>こ</rt></ruby>ない" }],
+    },
+  },
+  {
+    form: "意志形",
+    note: "劝诱 / 打算",
+    g1: {
+      title: "词尾变 <span class='hl'>お段</span> + う",
+      lines: [
+        { rule: "う ⟶ おう", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>おう" },
+        { rule: "く ⟶ こう", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>こう" },
+        { rule: "ぐ ⟶ ごう", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>ごう" },
+        { rule: "す ⟶ そう", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>そう" },
+        { rule: "つ ⟶ とう", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>とう" },
+        { rule: "ぬ ⟶ のう", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>のう" },
+        { rule: "ぶ ⟶ ぼう", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>ぼう" },
+        { rule: "む ⟶ もう", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>もう" },
+        { rule: "る ⟶ ろう", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>ろう" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>よう</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べよう" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ しよう" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>こ</rt></ruby>よう" }],
+    },
+  },
+  {
+    form: "命令形",
+    note: "强烈命令",
+    g1: {
+      title: "词尾变 <span class='hl'>え段</span>",
+      lines: [
+        { rule: "う ⟶ え", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>え" },
+        { rule: "く ⟶ け", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>け" },
+        { rule: "ぐ ⟶ げ", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>げ" },
+        { rule: "す ⟶ せ", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>せ" },
+        { rule: "つ ⟶ て", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>て" },
+        { rule: "ぬ ⟶ ね", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>ね" },
+        { rule: "ぶ ⟶ べ", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>べ" },
+        { rule: "む ⟶ め", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>め" },
+        { rule: "る ⟶ れ", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>れ" },
+        { sp: true, rule: "くださる ⟶ ください" },
+        { sp: true, rule: "なさる ⟶ なさい" },
+        { sp: true, rule: "いらっしゃる ⟶ いらっしゃい" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>ろ</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べろ" }, { sp: true, rule: "くれる ⟶ くれ" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ しろ／せよ" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>こ</rt></ruby>い" }],
+    },
+  },
+  {
+    form: "禁止形",
+    note: "禁止动作",
+    g1: {
+      title: "基本形 + <span class='hl'>な</span>",
+      lines: [{ ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>くな" }],
+    },
+    g2: {
+      title: "基本形 + <span class='hl'>な</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べるな" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ するな" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>く</rt></ruby>るな" }],
+    },
+  },
+  {
+    form: "ば形",
+    note: "假定条件",
+    g1: {
+      title: "词尾变 <span class='hl'>え段</span> + ば",
+      lines: [
+        { rule: "う ⟶ えば", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>えば" },
+        { rule: "く ⟶ けば", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>けば" },
+        { rule: "ぐ ⟶ げば", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>げば" },
+        { rule: "す ⟶ せば", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>せば" },
+        { rule: "つ ⟶ てば", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>てば" },
+        { rule: "ぬ ⟶ ねば", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>ねば" },
+        { rule: "ぶ ⟶ べば", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>べば" },
+        { rule: "む ⟶ めば", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>めば" },
+        { rule: "る ⟶ れば", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>れば" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>れば</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べれば" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ すれば" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>く</rt></ruby>れば" }],
+    },
+  },
+  {
+    form: "たら形",
+    note: "假定 / 顺接",
+    g1: {
+      title: "た形 + <span class='hl'>ら</span>",
+      lines: [{ ex: "<ruby>書<rt>か</rt></ruby>いた ⟶ <ruby>書<rt>か</rt></ruby>いたら" }],
+    },
+    g2: {
+      title: "た形 + <span class='hl'>ら</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べた ⟶ <ruby>食<rt>た</rt></ruby>べたら" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ したら" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>き</rt></ruby>たら" }],
+    },
+  },
+  {
+    form: "可能形",
+    note: "能够 / 可以",
+    g1: {
+      title: "词尾变 <span class='hl'>え段</span> + る",
+      lines: [
+        { rule: "う ⟶ える", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>える" },
+        { rule: "く ⟶ ける", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>ける" },
+        { rule: "ぐ ⟶ げる", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>げる" },
+        { rule: "す ⟶ せる", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>せる" },
+        { rule: "つ ⟶ てる", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>てる" },
+        { rule: "ぬ ⟶ ねる", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>ねる" },
+        { rule: "ぶ ⟶ べる", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>べる" },
+        { rule: "む ⟶ める", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>める" },
+        { rule: "る ⟶ れる", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>れる" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>られる</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べられる" }],
+    },
+    g3: {
+      lines: [{ sp: true, rule: "する ⟶ できる" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>こ</rt></ruby>られる" }],
+    },
+  },
+  {
+    form: "受身形",
+    note: "被动形",
+    g1: {
+      title: "词尾变 <span class='hl'>あ段</span> + れる",
+      lines: [
+        { sp: true, rule: "う ⟶ われる", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>われる" },
+        { rule: "く ⟶ かれる", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>かれる" },
+        { rule: "ぐ ⟶ がれる", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>がれる" },
+        { rule: "す ⟶ される", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>される" },
+        { rule: "つ ⟶ たれる", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>たれる" },
+        { rule: "ぬ ⟶ なれる", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>なれる" },
+        { rule: "ぶ ⟶ ばれる", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>ばれる" },
+        { rule: "む ⟶ まれる", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>まれる" },
+        { rule: "る ⟶ られる", ex: "<ruby>叱<rt>しか</rt></ruby>る ⟶ <ruby>叱<rt>しか</rt></ruby>られる" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>られる</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べられる" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ される" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>こ</rt></ruby>られる" }],
+    },
+  },
+  {
+    form: "使役形",
+    note: "让 / 使",
+    g1: {
+      title: "词尾变 <span class='hl'>あ段</span> + せる",
+      lines: [
+        { sp: true, rule: "う ⟶ わせる", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>わせる" },
+        { rule: "く ⟶ かせる", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>かせる" },
+        { rule: "ぐ ⟶ がせる", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>がせる" },
+        { rule: "す ⟶ させる", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>させる" },
+        { rule: "つ ⟶ たせる", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>たせる" },
+        { rule: "ぬ ⟶ なせる", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>なせる" },
+        { rule: "ぶ ⟶ ばせる", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>ばせる" },
+        { rule: "む ⟶ ませる", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>ませる" },
+        { rule: "る ⟶ らせる", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>らせる" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>させる</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べさせる" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ させる" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>こ</rt></ruby>させる" }],
+    },
+  },
+  {
+    form: "使役受身",
+    note: "被迫做 / 被使役",
+    g1: {
+      title: "<span class='hl'>あ段</span> + せられる ／ される",
+      lines: [
+        { sp: true, rule: "う ⟶ わされる", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>わされる" },
+        { rule: "く ⟶ かされる", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>かされる" },
+        { rule: "ぐ ⟶ がされる", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>がされる" },
+        { sp: true, rule: "す ⟶ させられる", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>させられる" },
+        { rule: "つ ⟶ たされる", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>たされる" },
+        { rule: "ぬ ⟶ なされる", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>なされる" },
+        { rule: "ぶ ⟶ ばされる", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>ばされる" },
+        { rule: "む ⟶ まされる", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>まされる" },
+        { rule: "る ⟶ らされる", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>らされる" },
+      ],
+    },
+    g2: {
+      title: "去「る」+ <span class='hl'>させられる</span>",
+      lines: [{ ex: "<ruby>食<rt>た</rt></ruby>べる ⟶ <ruby>食<rt>た</rt></ruby>べさせられる" }],
+    },
+    g3: {
+      lines: [{ rule: "する ⟶ させられる" }, { rule: "<ruby>来<rt>く</rt></ruby>る ⟶ <ruby>来<rt>こ</rt></ruby>させられる" }],
+    },
+  },
+]
 
-type ConjugationRuleGroup = {
-  godan: RuleMap
-  ichidan: RuleMap
-  irregular: RuleMap
+// 默认全部收起
+const collapsedForms = ref<string[]>(rows.map((r) => r.form))
+
+function isCollapsed(form: string) {
+  return collapsedForms.value.includes(form)
 }
 
-type Conjugations = { [form: string]: ConjugationRuleGroup }
-
-const conjugations: Conjugations = {
-  ます: {
-    godan: {
-      う: "います",
-      く: "きます",
-      ぐ: "ぎます",
-      す: "します",
-      つ: "ちます",
-      ぬ: "にます",
-      ぶ: "びます",
-      む: "みます",
-      る: "ります",
-    },
-    ichidan: {
-      "～る": "ます",
-    },
-    irregular: {
-      来る: "来(き)ます",
-      する: "します",
-    },
-  },
-
-  て: {
-    godan: {
-      う: "～って",
-      く: "～いて",
-      ぐ: "～いで",
-      す: "～して",
-      つ: "～って",
-      ぬ: "～んで",
-      ぶ: "～んで",
-      む: "～んで",
-      る: "～って",
-    },
-    ichidan: {
-      "～る": "て",
-    },
-    irregular: {
-      来る: "来(き)て",
-      する: "して",
-    },
-  },
-
-  た: {
-    godan: {
-      う: "～った",
-      く: "～いた",
-      ぐ: "～いだ",
-      す: "～した",
-      つ: "～った",
-      ぬ: "～んだ",
-      ぶ: "～んだ",
-      む: "～んだ",
-      る: "～った",
-    },
-    ichidan: {
-      "～る": "た",
-    },
-    irregular: {
-      来る: "来(き)た",
-      する: "した",
-    },
-  },
-
-  ない: {
-    godan: {
-      う: "～<b>わ</b>ない",
-      く: "～かない",
-      ぐ: "～がない",
-      す: "～さない",
-      つ: "～たない",
-      ぬ: "～なない",
-      ぶ: "～ばない",
-      む: "～まない",
-      る: "～らない",
-    },
-    ichidan: {
-      "～る": "<span><s>(ます)</s>形+ない</span>",
-    },
-    irregular: {
-      来る: "来<b>(こ)</b>ない",
-      する: "しない",
-    },
-  },
-
-  命令: {
-    godan: {
-      う: "～え",
-      く: "～け",
-      ぐ: "～げ",
-      す: "～せ",
-      つ: "～て",
-      ぬ: "～ね",
-      ぶ: "～べ",
-      む: "～め",
-      る: "～れ",
-      くださる: "<b>ください</b>",
-      なさる: "<b>なさい</b>",
-      いらっしゃる: "<b>いらっしゃい</b>",
-    },
-    ichidan: {
-      "～る": "ろ",
-      くれる: "<b>くれ</b>",
-    },
-    irregular: {
-      来る: "来<b>(こ)</b>い",
-      する: "しろ／せよ",
-    },
-  },
-
-  意志: {
-    godan: {
-      う: "～おう",
-      く: "～こう",
-      ぐ: "～ごう",
-      す: "～そう",
-      つ: "～とう",
-      ぬ: "～のう",
-      ぶ: "～ぼう",
-      む: "～もう",
-      る: "～ろう",
-    },
-    ichidan: {
-      "～る": "よう",
-    },
-    irregular: {
-      来る: "来<b>(こ)</b>よう",
-      する: "しよう",
-    },
-  },
+function toggleRow(form: string) {
+  const idx = collapsedForms.value.indexOf(form)
+  if (idx === -1) {
+    collapsedForms.value.push(form)
+  } else {
+    collapsedForms.value.splice(idx, 1)
+  }
 }
 
-function getObjectByKeyIndex(obj: object, i: number) {
-  const key = Object.keys(obj)[i]
-  const v = Object.values(obj)[i]
-  return { ending: key, result: v }
+function expandAll() {
+  collapsedForms.value = []
 }
 
-const conjugationsExt = computed(() => {
-  const res = Object.entries(conjugations).map(([form, conj]) => {
-    const rules: Rule[] = []
-
-    const n = Object.keys(conj.godan).length
-
-    for (let i = 0; i < n; i++) {
-      rules.push(getObjectByKeyIndex(conj.godan, i))
-      rules.push(getObjectByKeyIndex(conj.ichidan, i))
-      rules.push(getObjectByKeyIndex(conj.irregular, i))
-    }
-
-    return {
-      form,
-      rules,
-    }
-  })
-
-  // console.log(res);
-  return res
-})
+function collapseAll() {
+  collapsedForms.value = rows.map((r) => r.form)
+}
 </script>
 
-<style lang="scss" scoped></style>
+<style scoped>
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.toolbar-btn {
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #374151;
+  background-color: #f3f0e4;
+  border: 1px solid #8b8884;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.toolbar-btn:hover {
+  background-color: #e7e2d1;
+}
+
+.dark .toolbar-btn {
+  color: #e5e7eb;
+  background-color: #25282e;
+  border-color: #4b5563;
+}
+
+.dark .toolbar-btn:hover {
+  background-color: #32363e;
+}
+
+/* 外层圆角边框容器 */
+.table-frame {
+  border: 1.5px solid #595757;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 780px;
+}
+
+.dark .table-frame {
+  border-color: #6b7280;
+}
+
+.poster-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  display: table;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #1f2937;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "PingFang SC", sans-serif;
+}
+
+.dark .poster-table {
+  color: #e5e7eb;
+}
+
+.poster-table th,
+.poster-table td {
+  border: 1px solid #8b8884;
+  padding: 9px 11px;
+  vertical-align: middle;
+}
+
+.dark .poster-table th,
+.dark .poster-table td {
+  border-color: #4b5563;
+}
+
+/* 去掉最外圈重复边框，交给 .table-frame 圆角框负责 */
+.poster-table tr:first-child th {
+  border-top: none;
+}
+
+.poster-table tr:last-child td {
+  border-bottom: none;
+}
+
+.poster-table th:first-child,
+.poster-table td:first-child {
+  border-left: none;
+}
+
+.poster-table th:last-child,
+.poster-table td:last-child {
+  border-right: none;
+}
+
+/* 顶部四色表头 */
+.th-form {
+  background-color: #f3f0e4;
+  color: #1f2937;
+  text-align: center;
+}
+
+.th-g1 {
+  background-color: #1e5f7c;
+  color: #ffffff;
+  text-align: center;
+}
+
+.th-g2 {
+  background-color: #2f7d5b;
+  color: #ffffff;
+  text-align: center;
+}
+
+.th-g3 {
+  background-color: #6b3b64;
+  color: #ffffff;
+  text-align: center;
+}
+
+.th-main {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.th-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+/* 左侧活用形列（可点击折叠） */
+.td-form {
+  background-color: #f7f4ea;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s;
+}
+
+.td-form:hover {
+  background-color: #ede8d6;
+}
+
+.dark .td-form {
+  background-color: #25282e;
+}
+
+.dark .td-form:hover {
+  background-color: #2f333b;
+}
+
+.toggle-icon {
+  display: inline-block;
+  width: 12px;
+  font-size: 12px;
+  color: #6b7280;
+  margin-right: 2px;
+}
+
+.dark .toggle-icon {
+  color: #9ca3af;
+}
+
+.form-main {
+  font-size: 15px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.dark .form-main {
+  color: #f3f4f6;
+}
+
+.form-sub {
+  font-size: 11.5px;
+  color: #4b5563;
+  margin-top: 2px;
+}
+
+.dark .form-sub {
+  color: #9ca3af;
+}
+
+.collapsed-hint {
+  font-size: 12px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.dark .collapsed-hint {
+  color: #9ca3af;
+}
+
+tr.collapsed .cell-title {
+  margin-bottom: 0;
+}
+
+/* 三列内容底色 */
+.td-g1 {
+  background-color: #f0f7fa;
+  vertical-align: top;
+}
+.td-g2 {
+  background-color: #eff7f3;
+  vertical-align: top;
+}
+.td-g3 {
+  background-color: #f7f1f6;
+  vertical-align: middle;
+}
+
+tr.alt .td-g1 {
+  background-color: #e6f1f6;
+}
+tr.alt .td-g2 {
+  background-color: #e5f1eb;
+}
+tr.alt .td-g3 {
+  background-color: #f0e7ee;
+}
+
+.dark .td-g1 {
+  background-color: #19262e;
+}
+.dark .td-g2 {
+  background-color: #192923;
+}
+.dark .td-g3 {
+  background-color: #291e28;
+}
+
+.dark tr.alt .td-g1 {
+  background-color: #1e2e38;
+}
+.dark tr.alt .td-g2 {
+  background-color: #1e3129;
+}
+.dark tr.alt .td-g3 {
+  background-color: #322431;
+}
+
+/* 单元格内部排版 */
+.cell-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #111827;
+  margin-bottom: 6px;
+}
+
+.dark .cell-title {
+  color: #f3f4f6;
+}
+
+/* 动1规则行：三列网格保证所有「例」标签垂直对齐 */
+.rule-row {
+  display: grid;
+  grid-template-columns: 22px 112px 1fr;
+  align-items: baseline;
+  font-size: 12.5px;
+  color: #1f2937;
+  margin: 4px 0;
+  white-space: nowrap;
+}
+
+.tag-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rule-text {
+  white-space: nowrap;
+}
+
+.ex-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  margin-left: 14px;
+  white-space: nowrap;
+}
+
+.ex-wrap.no-gap {
+  margin-left: 0;
+}
+
+.simple-row {
+  display: flex;
+  align-items: baseline;
+  font-size: 12.5px;
+  color: #1f2937;
+  margin: 4px 0;
+  white-space: nowrap;
+}
+
+.dark .rule-row,
+.dark .simple-row {
+  color: #d1d5db;
+}
+
+/* 高亮段位文字 */
+.poster-table :deep(.hl) {
+  color: #0369a1;
+  font-weight: 800;
+}
+
+.td-g2 :deep(.hl) {
+  color: #047857;
+}
+
+.dark .poster-table :deep(.hl) {
+  color: #38bdf8;
+}
+
+.dark .td-g2 :deep(.hl) {
+  color: #34d399;
+}
+
+/* 例词文字 */
+.ex {
+  color: #374151;
+}
+
+.dark .ex {
+  color: #cbd5e1;
+}
+
+/* 橙底白字「特」小标签（小于正文） */
+.tag {
+  display: inline-block;
+  padding: 1px 4px;
+  margin-right: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+  background-color: #ea580c;
+  border-radius: 3px;
+  vertical-align: 1px;
+}
+
+/* 绿底白字「例」小标签（小于正文） */
+.ex-tag {
+  display: inline-block;
+  padding: 1px 4px;
+  margin-right: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+  background-color: #16a34a;
+  border-radius: 3px;
+  vertical-align: 1px;
+}
+
+/* ruby 注音样式 */
+.poster-table :deep(ruby) {
+  ruby-position: over;
+}
+
+.poster-table :deep(rt) {
+  font-size: 0.65em;
+  line-height: 1;
+  font-weight: 500;
+  color: inherit;
+  opacity: 0.85;
+}
+</style>

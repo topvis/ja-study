@@ -7,13 +7,13 @@
     "preview": "vitepress preview docs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "sass-embedded": "^1.108.2",
-    "typescript": "^7.0.2",
-    "vitepress": "2.0.0-alpha.19",
-    "vitepress-sidebar": "^1.41.0"
+    "@types/node": "^26.6.12",
+    "sass-embedded": "1",
+    "typescript": "^7.1.2",
+    "vitepress": "2.0.0-alpha.21",
+    "vitepress-sidebar": "^1.41.1"
   },
   "dependencies": {
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   }
 }
