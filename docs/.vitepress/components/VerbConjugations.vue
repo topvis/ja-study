@@ -45,44 +45,52 @@
               <!-- 动1：五段 -->
               <td class="td-g1">
                 <div v-if="row.g1.title" class="cell-title" v-html="row.g1.title"></div>
-                <template v-if="!isCollapsed(row.form)">
-                  <div v-for="(line, i) in row.g1.lines" :key="i" class="rule-row">
-                    <span class="tag-slot">
-                      <span v-if="line.sp" class="tag">特</span>
-                    </span>
-                    <span class="rule-text" v-html="line.rule"></span>
-                    <span v-if="line.ex" class="ex-wrap">
-                      <span class="ex-tag">例</span>
-                      <span class="ex" v-html="line.ex"></span>
-                    </span>
+                <div class="collapse-panel" :class="{ open: !isCollapsed(row.form) }">
+                  <div class="collapse-inner">
+                    <div v-for="(line, i) in row.g1.lines" :key="i" class="rule-row">
+                      <span class="tag-slot">
+                        <span v-if="line.sp" class="tag">特</span>
+                      </span>
+                      <span class="rule-text" v-html="line.rule"></span>
+                      <span v-if="line.ex" class="ex-list">
+                        <span v-for="(item, j) in Array.isArray(line.ex) ? line.ex : [line.ex]" :key="j" class="ex-wrap">
+                          <span class="ex-tag">例</span>
+                          <span class="ex" v-html="item"></span>
+                        </span>
+                      </span>
+                    </div>
                   </div>
-                </template>
+                </div>
               </td>
 
               <!-- 动2：一段 -->
               <td class="td-g2">
                 <div v-if="row.g2.title" class="cell-title" v-html="row.g2.title"></div>
-                <template v-if="!isCollapsed(row.form)">
-                  <div v-for="(line, i) in row.g2.lines" :key="i" class="simple-row">
-                    <span v-if="line.sp" class="tag">特</span>
-                    <span v-if="line.rule" class="rule-text" v-html="line.rule"></span>
-                    <span v-if="line.ex" class="ex-wrap no-gap">
-                      <span class="ex-tag">例</span>
-                      <span class="ex" v-html="line.ex"></span>
-                    </span>
+                <div class="collapse-panel" :class="{ open: !isCollapsed(row.form) }">
+                  <div class="collapse-inner">
+                    <div v-for="(line, i) in row.g2.lines" :key="i" class="simple-row">
+                      <span v-if="line.sp" class="tag">特</span>
+                      <span v-if="line.rule" class="rule-text" v-html="line.rule"></span>
+                      <span v-if="line.ex" class="ex-wrap no-gap">
+                        <span class="ex-tag">例</span>
+                        <span class="ex" v-html="line.ex"></span>
+                      </span>
+                    </div>
                   </div>
-                </template>
+                </div>
               </td>
 
               <!-- 动3：不规则 -->
               <td class="td-g3">
-                <template v-if="!isCollapsed(row.form)">
-                  <div v-for="(line, i) in row.g3.lines" :key="i" class="simple-row">
-                    <span v-if="line.sp" class="tag">特</span>
-                    <span v-html="line.rule"></span>
+                <div class="collapse-panel" :class="{ open: !isCollapsed(row.form) }">
+                  <div class="collapse-inner">
+                    <div v-for="(line, i) in row.g3.lines" :key="i" class="simple-row">
+                      <span v-if="line.sp" class="tag">特</span>
+                      <span v-html="line.rule"></span>
+                    </div>
                   </div>
-                </template>
-                <div v-else class="collapsed-hint">点击左侧展开</div>
+                </div>
+                <div v-if="isCollapsed(row.form)" class="collapsed-hint">点击左侧展开</div>
               </td>
             </tr>
           </tbody>
@@ -98,7 +106,7 @@ import { ref } from "vue"
 type LineItem = {
   sp?: boolean
   rule?: string
-  ex?: string
+  ex?: string | string[]
 }
 
 const rows: {
@@ -137,14 +145,16 @@ const rows: {
     form: "て形",
     note: "接续 / 中顿",
     g1: {
-      title: "音变（促音/拨音/い音便）",
+      title: "音便（促音便 / 撥音便 / い音便）",
       lines: [
-        { rule: "う ⟶ って", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>って" },
-        { rule: "つ ⟶ って", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>って" },
-        { rule: "る ⟶ って", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>って" },
-        { rule: "ぬ ⟶ んで", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>んで" },
-        { rule: "ぶ ⟶ んで", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>んで" },
-        { rule: "む ⟶ んで", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>んで" },
+        {
+          rule: "う・つ・る ⟶ って",
+          ex: ["<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>って", "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>って", "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>って"],
+        },
+        {
+          rule: "ぬ・ぶ・む ⟶ んで",
+          ex: ["<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>んで", "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>んで", "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>んで"],
+        },
         { rule: "く ⟶ いて", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>いて" },
         { rule: "ぐ ⟶ いで", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>いで" },
         { rule: "す ⟶ して", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>して" },
@@ -163,14 +173,16 @@ const rows: {
     form: "た形",
     note: "过去时 / 简体过去",
     g1: {
-      title: "与「て形」音变相同",
+      title: "与「て形」音便相同",
       lines: [
-        { rule: "う ⟶ った", ex: "<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>った" },
-        { rule: "つ ⟶ った", ex: "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>った" },
-        { rule: "る ⟶ った", ex: "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>った" },
-        { rule: "ぬ ⟶ んだ", ex: "<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>んだ" },
-        { rule: "ぶ ⟶ んだ", ex: "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>んだ" },
-        { rule: "む ⟶ んだ", ex: "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>んだ" },
+        {
+          rule: "う・つ・る ⟶ った",
+          ex: ["<ruby>買<rt>か</rt></ruby>う ⟶ <ruby>買<rt>か</rt></ruby>った", "<ruby>待<rt>ま</rt></ruby>つ ⟶ <ruby>待<rt>ま</rt></ruby>った", "<ruby>帰<rt>かえ</rt></ruby>る ⟶ <ruby>帰<rt>かえ</rt></ruby>った"],
+        },
+        {
+          rule: "ぬ・ぶ・む ⟶ んだ",
+          ex: ["<ruby>死<rt>し</rt></ruby>ぬ ⟶ <ruby>死<rt>し</rt></ruby>んだ", "<ruby>遊<rt>あそ</rt></ruby>ぶ ⟶ <ruby>遊<rt>あそ</rt></ruby>んだ", "<ruby>読<rt>よ</rt></ruby>む ⟶ <ruby>読<rt>よ</rt></ruby>んだ"],
+        },
         { rule: "く ⟶ いた", ex: "<ruby>書<rt>か</rt></ruby>く ⟶ <ruby>書<rt>か</rt></ruby>いた" },
         { rule: "ぐ ⟶ いだ", ex: "<ruby>泳<rt>およ</rt></ruby>ぐ ⟶ <ruby>泳<rt>およ</rt></ruby>いだ" },
         { rule: "す ⟶ した", ex: "<ruby>話<rt>はな</rt></ruby>す ⟶ <ruby>話<rt>はな</rt></ruby>した" },
@@ -462,9 +474,9 @@ $dash-dark: rgba(107, 114, 128, 0.55);
   color: #fff;
   background-color: $bg;
   border-radius: 2.5px;
-  vertical-align: super;
+  vertical-align: middle;
   position: relative;
-  top: -0.15em;
+  top: -0.25em;
 }
 
 .table-scroll {
@@ -606,6 +618,7 @@ $dash-dark: rgba(107, 114, 128, 0.55);
       font-size: 12px;
       color: #6b7280;
       margin-right: 2px;
+      transition: transform 0.2s ease;
     }
 
     .form-main {
@@ -620,7 +633,13 @@ $dash-dark: rgba(107, 114, 128, 0.55);
     }
   }
 
-  /* 三列内容底色 */
+  /* 三列内容底色与显式左对齐 */
+  .td-g1,
+  .td-g2,
+  .td-g3 {
+    text-align: left;
+  }
+
   .td-g1 {
     background-color: #f0f7fa;
     vertical-align: top;
@@ -668,22 +687,50 @@ $dash-dark: rgba(107, 114, 128, 0.55);
     text-align: center;
   }
 
+  /* 平滑展开 / 收起动画 */
+  .collapse-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.35s ease,
+      opacity 0.25s ease;
+
+    &.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+
+  .collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+  }
+
   .rule-row,
   .simple-row {
     font-size: 12.5px;
     color: #1f2937;
     padding: 5px 0;
     white-space: nowrap;
+    text-align: left;
   }
 
   .rule-row {
     display: grid;
-    grid-template-columns: 22px 112px 1fr;
+    grid-template-columns: 15px 128px 1fr;
+    column-gap: 6px;
     align-items: baseline;
 
     & + .rule-row {
       border-top: 1px dashed $dash-light;
     }
+  }
+
+  .ex-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
   .simple-row {
@@ -696,17 +743,17 @@ $dash-dark: rgba(107, 114, 128, 0.55);
   }
 
   .tag-slot {
-    display: inline-flex;
-    align-items: flex-start;
+    display: inline-block;
   }
   .rule-text {
     white-space: nowrap;
+    text-align: left;
   }
 
   .ex-wrap {
     display: inline-flex;
     align-items: baseline;
-    margin-left: 14px;
+    margin-left: 8px;
     white-space: nowrap;
 
     &.no-gap {
@@ -718,7 +765,7 @@ $dash-dark: rgba(107, 114, 128, 0.55);
     color: #374151;
   }
   .tag {
-    @include badge(#ea580c, 4px);
+    @include badge(#ea580c, 0);
   }
   .ex-tag {
     @include badge(#16a34a, 6px);
