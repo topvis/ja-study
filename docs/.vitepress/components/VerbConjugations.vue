@@ -1,16 +1,15 @@
 <template>
   <div class="table-scroll">
     <div class="table-container">
-      <div class="table-toolbar">
-        <button type="button" class="toolbar-btn" @click="expandAll">全部展开</button>
-        <button type="button" class="toolbar-btn" @click="collapseAll">全部收起</button>
-      </div>
-
       <div class="table-frame">
         <table class="poster-table">
           <thead>
             <tr>
               <th class="th-form">
+                <div class="header-actions">
+                  <button type="button" class="icon-btn" title="全部展开" aria-label="全部展开" @click="expandAll">+</button>
+                  <button type="button" class="icon-btn" title="全部收起" aria-label="全部收起" @click="collapseAll">−</button>
+                </div>
                 <div class="th-main">活用形</div>
                 <div class="th-sub">变形名称</div>
               </th>
@@ -483,35 +482,13 @@ $dash-dark: rgba(107, 114, 128, 0.55);
   width: 100%;
   overflow-x: auto;
   margin: 16px 0;
-  padding: 2px;
+  padding: 4px 16px 20px 4px;
   box-sizing: border-box;
 }
 
 .table-container {
   display: inline-block;
   width: fit-content;
-}
-
-.table-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 8px;
-
-  .toolbar-btn {
-    padding: 3px 10px;
-    font-size: 12px;
-    color: #374151;
-    background-color: #f3f0e4;
-    border: 1px solid $border-inner;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.15s;
-
-    &:hover {
-      background-color: #e7e2d1;
-    }
-  }
 }
 
 .table-frame {
@@ -521,7 +498,10 @@ $dash-dark: rgba(107, 114, 128, 0.55);
   border: none;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 0 0 1.5px $border-outer;
+  box-shadow:
+    0 0 0 1.5px $border-outer,
+    6px 8px 18px rgba(15, 23, 42, 0.22),
+    2px 3px 6px rgba(15, 23, 42, 0.14);
 }
 
 .poster-table {
@@ -568,6 +548,7 @@ $dash-dark: rgba(107, 114, 128, 0.55);
 
   /* 顶部四色表头 */
   .th-form {
+    position: relative;
     background-color: #f3f0e4;
     color: #1f2937;
     text-align: center;
@@ -597,6 +578,50 @@ $dash-dark: rgba(107, 114, 128, 0.55);
     font-weight: 500;
     opacity: 0.9;
     margin-top: 2px;
+  }
+
+  /* 左上角 + / − 按钮（置于文字左侧） */
+  .th-form-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 左上角 + / − 按钮（绝对定位，不占用文字空间） */
+  .header-actions {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    color: #4b5563;
+    background-color: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(139, 136, 132, 0.65);
+    border-radius: 3px;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+
+    &:hover {
+      color: #111827;
+      background-color: #ffffff;
+      border-color: $border-outer;
+    }
   }
 
   /* 左侧活用形列 */
@@ -793,18 +818,11 @@ $dash-dark: rgba(107, 114, 128, 0.55);
 
 /* 暗黑模式集中管理 */
 .dark {
-  .toolbar-btn {
-    color: #e5e7eb;
-    background-color: #25282e;
-    border-color: #4b5563;
-
-    &:hover {
-      background-color: #32363e;
-    }
-  }
-
   .table-frame {
-    box-shadow: 0 0 0 1.5px #6b7280;
+    box-shadow:
+      0 0 0 1.5px #6b7280,
+      6px 8px 20px rgba(0, 0, 0, 0.6),
+      2px 3px 6px rgba(0, 0, 0, 0.4);
   }
 
   .poster-table {
@@ -813,6 +831,23 @@ $dash-dark: rgba(107, 114, 128, 0.55);
     th,
     td {
       border-color: #4b5563;
+    }
+
+    .th-form {
+      background-color: #25282e;
+      color: #f3f4f6;
+    }
+
+    .icon-btn {
+      color: #d1d5db;
+      background-color: rgba(255, 255, 255, 0.06);
+      border-color: #4b5563;
+
+      &:hover {
+        color: #fff;
+        background-color: rgba(255, 255, 255, 0.14);
+        border-color: #9ca3af;
+      }
     }
 
     .td-form {
